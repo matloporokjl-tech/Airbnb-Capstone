@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { useAuth } from "../context/AuthContext.jsx";
@@ -8,7 +9,10 @@ function LoginPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
+  // Get the originally requested destination.
   const requestedDestination = searchParams.get("redirect") || "/";
+
+  // Only allow safe, internal paths.
   const redirectTo =
     requestedDestination.startsWith("/") &&
     !requestedDestination.startsWith("//")
@@ -22,14 +26,45 @@ function LoginPage() {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+
     setError("");
     setLoading(true);
 
     try {
-      await login(email, password);
-      navigate(redirectTo, { replace: true });
+      // Authenticate the user through the backend.
+      const data = await login(email, password);
+
+      // Read the role returned by the backend.
+      const loggedInUser = data.user || data.data?.user;
+      const role = loggedInUser?.role;
+
+      let destination = "/";
+
+      // Automatically redirect according to the user's role.
+      if (role === "admin") {
+        destination = "/admin/dashboard";
+      } else if (role === "host") {
+        destination = "/host";
+      } else if (role === "user") {
+        // Guests cannot be redirected into management pages.
+        const isHostPage =
+          redirectTo === "/host" ||
+          redirectTo.startsWith("/host/");
+
+        const isAdminPage =
+          redirectTo === "/admin" ||
+          redirectTo.startsWith("/admin/");
+
+        destination =
+          !isHostPage && !isAdminPage
+            ? redirectTo
+            : "/";
+      }
+
+      navigate(destination, { replace: true });
+
     } catch (err) {
-      setError(err.message || "Unable to sign in.");
+      setError(err.message || "Unable to sign in. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -42,7 +77,10 @@ function LoginPage() {
         <p>Log in to your Airbnb account.</p>
 
         <form onSubmit={handleSubmit}>
-          <label htmlFor="login-email">Email address</label>
+          <label htmlFor="login-email">
+            Email address
+          </label>
+
           <input
             id="login-email"
             type="email"
@@ -53,7 +91,10 @@ function LoginPage() {
             required
           />
 
-          <label htmlFor="login-password">Password</label>
+          <label htmlFor="login-password">
+            Password
+          </label>
+
           <input
             id="login-password"
             type="password"
@@ -64,7 +105,11 @@ function LoginPage() {
             required
           />
 
-          {error && <p className="auth-error">{error}</p>}
+          {error && (
+            <p className="auth-error">
+              {error}
+            </p>
+          )}
 
           <button type="submit" disabled={loading}>
             {loading ? "Signing in..." : "Log in"}
