@@ -10,15 +10,19 @@ import userRoutes from "./routes/userRoutes.js";
 import accommodationRoutes from "./routes/accommodationRoutes.js";
 import reservationRoutes from "./routes/reservationRoutes.js";
 
-const app = express();
-app.set("trust proxy", 1);
 
+const app = express();
+
+// Trust the Render proxy for client IP detection.
+app.set("trust proxy", 1);
 
 app.use(helmet());
 
 app.use(
   cors({
-    origin: [process.env.CLIENT_URL || "http://localhost:5174"],
+    origin: [
+      process.env.CLIENT_URL || "http://localhost:5174",
+    ],
   })
 );
 
@@ -33,17 +37,22 @@ app.use(
   })
 );
 
-// ========================================
-// API ROUTES
-// ========================================
+
+app.get("/", (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: "Welcome to the Airbnb Capstone API.",
+    healthCheck: "/api/health",
+  });
+});
+
 
 app.use("/api/users", userRoutes);
+
 app.use("/api/accommodations", accommodationRoutes);
+
 app.use("/api/reservations", reservationRoutes);
 
-// ========================================
-// HEALTH CHECK
-// ========================================
 
 app.get("/api/health", (req, res) => {
   res.status(200).json({
@@ -52,9 +61,6 @@ app.get("/api/health", (req, res) => {
   });
 });
 
-// ========================================
-// NOT FOUND HANDLER
-// ========================================
 
 app.use((req, res) => {
   res.status(404).json({
@@ -63,9 +69,6 @@ app.use((req, res) => {
   });
 });
 
-// ========================================
-// GENERAL ERROR HANDLER
-// ========================================
 
 app.use((error, req, res, next) => {
   console.error("Application error:", error);
@@ -82,5 +85,6 @@ app.use((error, req, res, next) => {
         : "An unexpected server error occurred.",
   });
 });
+
 
 export default app;
